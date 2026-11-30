@@ -2,8 +2,8 @@ name: Newsletter URBNX Settimanale
 
 on:
   schedule:
-    - cron: "0 7 * * 1" # ogni lunedì alle 7:00 UTC (9:00 Italia)
-  workflow_dispatch: # run manuale dal pannello GitHub
+    - cron: "25 6 * * 1"   # ogni lunedi ~07:25 ora italiana (06:25 UTC); orario defilato per ridurre i salti di GitHub
+  workflow_dispatch:        # avvio manuale dal pannello GitHub
 
 permissions:
   contents: write
@@ -23,7 +23,16 @@ jobs:
       - name: Genera newsletter HTML
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node generate-newsletter.mjs
+        run: |
+          n=0
+          until node generate-newsletter.mjs; do
+            n=$((n+1))
+            if [ "$n" -ge 4 ]; then
+              echo "Generazione fallita dopo $n tentativi"; exit 1
+            fi
+            echo "Tentativo $n fallito (contenuto non valido o rete), riprovo tra 8s..."
+            sleep 8
+          done
 
       - name: Pubblica HTML nel repo
         run: |
